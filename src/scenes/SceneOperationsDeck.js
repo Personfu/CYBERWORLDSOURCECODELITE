@@ -3,6 +3,11 @@ export class SceneOperationsDeck extends Phaser.Scene {
         super('SceneOperationsDeck');
         this.logs = [];
         this.objective = 'Reach the terminal node and press E.';
+        this.role = null;
+    }
+
+    init(data) {
+        this.role = data.role || { id: 'default', color: 0x00e8ff, title: 'OPERATIVE' };
     }
 
     create() {
@@ -13,8 +18,10 @@ export class SceneOperationsDeck extends Phaser.Scene {
         this.cameras.main.setBackgroundColor('#040914');
         this.drawDeck(w, h);
 
+        // Operator colored by role
         this.operator = this.add.sprite(460, 310, 'operator').setOrigin(0.5);
-        this.operator.play('idle', true); // If we have an idle anim later
+        this.operator.setTint(this.role.color);
+        
         this.target = new Phaser.Math.Vector2(this.operator.x, this.operator.y);
 
         this.assets = [
@@ -34,14 +41,13 @@ export class SceneOperationsDeck extends Phaser.Scene {
             }
         ];
 
-        // Glow effects for nodes
         this.assets.forEach(a => {
             this.tweens.add({
                 targets: a.sprite,
                 alpha: 0.4,
                 scaleX: 1.1,
                 scaleY: 1.1,
-                duration: 1000 + Math.random() * 500,
+                duration: 1200,
                 yoyo: true,
                 repeat: -1
             });
@@ -55,7 +61,7 @@ export class SceneOperationsDeck extends Phaser.Scene {
                 Phaser.Math.Snap.To(pointer.x, this.gridSize),
                 Phaser.Math.Snap.To(pointer.y, this.gridSize)
             );
-            this.pushLog('SYS', `Operator vector updated: [${Math.round(this.target.x)}, ${Math.round(this.target.y)}]`);
+            this.pushLog('SYS', `Operator vector update: [${Math.round(this.target.x)}, ${Math.round(this.target.y)}]`);
         });
 
         this.addHUD(w, h);
@@ -64,58 +70,46 @@ export class SceneOperationsDeck extends Phaser.Scene {
             .setStrokeStyle(2, 0xffffff, 0.3)
             .setVisible(false);
 
-        this.pushLog('BOOT', 'CyberWorld Lite environment initialized.');
-        this.pushLog('SEC', 'SOC protocols activated. Encryption depth: 4096-bit.');
+        // Tutorial Logic
+        this.showTutorial(w, h);
+
+        this.pushLog('BOOT', `Session started as ${this.role.title}`);
+    }
+
+    showTutorial(w, h) {
+        const bg = this.add.rectangle(w/2, h/2, 500, 300, 0x000, 0.9).setStrokeStyle(2, 0x00e8ff, 1).setDepth(1000);
+        const title = this.add.text(w/2, h/2 - 110, 'TUTORIAL: BASIC OPS', { fontFamily: 'VT323', fontSize: '32px', color: '#00e8ff' }).setOrigin(0.5).setDepth(1001);
+        const text = this.add.text(w/2, h/2, '1. CLICK to set your destination.\n2. USE ARROW KEYS for precise movement.\n3. APPROACH A NODE (Square) and press [E].\n4. SECURE ALL NODES to complete depth.', { 
+            fontFamily: 'VT323', fontSize: '24px', color: '#fff', align: 'center', lineSpacing: 10 
+        }).setOrigin(0.5).setDepth(1001);
+
+        const closeBtn = this.add.text(w/2, h/2 + 110, '[ ACKNOWLEDGE ]', { fontFamily: 'VT323', fontSize: '28px', color: '#00ff88' })
+            .setOrigin(0.5).setDepth(1001).setInteractive({ cursor: 'pointer' });
+
+        closeBtn.on('pointerdown', () => {
+            bg.destroy(); title.destroy(); text.destroy(); closeBtn.destroy();
+            this.pushLog('TUT', 'Manual operation protocols acknowledged.');
+        });
     }
 
     addHUD(w, h) {
         this.hud = {
             fps: this.add.text(w - 110, h - 30, 'FPS: 0', { fontFamily: 'VT323', fontSize: '20px', color: '#00e8ff' }),
-            zone: this.add.text(20, 20, 'NODE: FLLC-LITE-OPS (GALAXY_DECK)', { fontFamily: 'VT323', fontSize: '24px', color: '#00e8ff', fontWeight: 'bold' }),
+            zone: this.add.text(20, 20, `OPERATIVE: ${this.role.title}`, { fontFamily: 'VT323', fontSize: '24px', color: '#00e8ff' }),
             objective: this.add.text(20, 50, `TASK: ${this.objective}`, { fontFamily: 'VT323', fontSize: '24px', color: '#59ff95' })
         };
 
-        // Command Log Terminal
-        this.add.rectangle(w / 2, h - 85, w - 40, 100, 0x01060b, 0.8)
-            .setStrokeStyle(2, 0x00e8ff, 0.3);
-        
-        this.logText = this.add.text(40, h - 120, '', {
-            fontFamily: 'VT323',
-            fontSize: '18px',
-            color: '#66ffaa',
-            lineSpacing: 2
-        });
-
-        this.help = this.add.text(40, h - 25, '>> MOVE: CLICK | INTERACT: [E]', {
-            fontFamily: 'VT323',
-            fontSize: '18px',
-            color: '#00e8ff',
-            alpha: 0.6
-        });
+        this.add.rectangle(w / 2, h - 85, w - 40, 100, 0x01060b, 0.8).setStrokeStyle(2, 0x00e8ff, 0.3);
+        this.logText = this.add.text(40, h - 120, '', { fontFamily: 'VT323', fontSize: '18px', color: '#66ffaa', lineSpacing: 2 });
     }
 
     drawDeck(w, h) {
         const g = this.add.graphics();
         g.fillStyle(0x02050b, 1);
         g.fillRect(0, 0, w, h);
-
-        // Cyber Grid 
         g.lineStyle(1, 0x00e8ff, 0.1);
-        for (let x = 0; x <= w; x += this.gridSize) {
-            g.beginPath().moveTo(x, 0).lineTo(x, h).strokePath();
-        }
-        for (let y = 0; y <= h; y += this.gridSize) {
-            g.beginPath().moveTo(0, y).lineTo(w, y).strokePath();
-        }
-
-        // CRT Scanline Overlay
-        const overlay = this.add.graphics();
-        overlay.lineStyle(2, 0x000000, 0.1);
-        for (let y = 0; y < h; y += 4) {
-            overlay.beginPath().moveTo(0, y).lineTo(w, y).strokePath();
-        }
-        overlay.setDepth(100);
-        overlay.setScrollFactor(0);
+        for (let x = 0; x <= w; x += this.gridSize) g.beginPath().moveTo(x, 0).lineTo(x, h).strokePath();
+        for (let y = 0; y <= h; y += this.gridSize) g.beginPath().moveTo(0, y).lineTo(w, y).strokePath();
     }
 
     pushLog(channel, message) {
@@ -159,7 +153,7 @@ export class SceneOperationsDeck extends Phaser.Scene {
             this.hud.objective.setText(`TASK: ${this.objective}`);
             this.pushLog('INT', 'OSINT packet extracted successfully.');
             this.pushLog('SUCCESS', 'FLLC Sector secured.');
-            this.cameras.main.shake(200, 0.01);
+            this.cameras.main.shake(300, 0.01);
             return;
         }
     }
@@ -184,16 +178,13 @@ export class SceneOperationsDeck extends Phaser.Scene {
         }
 
         this.indicator.setPosition(this.target.x, this.target.y).setVisible(dist > 4);
-
         if (Phaser.Input.Keyboard.JustDown(this.interactKey)) this.interact();
 
         const nearest = this.nearestAsset();
         if (nearest && nearest.distance < 60) {
-            this.help.setText(`>> DETECTED: [${nearest.asset.title}] | PRESS E TO LINK`);
-            this.help.setColor('#ffd166').setAlpha(1);
+            this.hud.objective.setText(`NODE NEARBY: ${nearest.asset.title} [E]`);
         } else {
-            this.help.setText('>> MOVE: CLICK | INTERACT: [E]');
-            this.help.setColor('#00e8ff').setAlpha(0.6);
+            this.hud.objective.setText(`TASK: ${this.objective}`);
         }
 
         this.hud.fps.setText(`FPS: ${Math.round(this.game.loop.actualFps)}`);

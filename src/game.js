@@ -1,4 +1,6 @@
-﻿import { SceneBoot } from './scenes/SceneBoot.js';
+import { SceneBoot } from './scenes/SceneBoot.js';
+import { SceneLogin } from './scenes/SceneLogin.js';
+import { SceneCharacter } from './scenes/SceneCharacter.js';
 import { SceneOperationsDeck } from './scenes/SceneOperationsDeck.js';
 
 const config = {
@@ -6,7 +8,7 @@ const config = {
     width: 960,
     height: 640,
     parent: 'game-container',
-    backgroundColor: '#040914',
+    backgroundColor: '#02050b',
     pixelArt: true,
     physics: {
         default: 'arcade',
@@ -15,7 +17,7 @@ const config = {
             debug: false
         }
     },
-    scene: [SceneBoot, SceneOperationsDeck]
+    scene: [SceneBoot, SceneLogin, SceneCharacter, SceneOperationsDeck]
 };
 
 const game = new Phaser.Game(config);
